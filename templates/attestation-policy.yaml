@@ -200,6 +200,8 @@ data:
 
     ##### TDX
     # CoCo pattern extension: uses init_data for runtime config verification
+    # Fuller executables-measurement tier (tier 3): RTMRs + UEFI event-log
+    # kernel/kernel-command-line checks + init_data.
     executables := 3 if {
       input.tdx
 
@@ -215,7 +217,13 @@ data:
       input.init_data in query_reference_value("init_data")
     }
 
-    # Support for deployments without UEFI event-log reference values
+    # Tier 4 (RTMRs + init_data only): fallback that fires when the tier-3
+    # branch fails for ANY reason — including a UEFI event-log digest
+    # MISMATCH, not only missing reference values. This matches the
+    # reference policy's ladder semantics (openshift/trustee-operator
+    # ear_default_attestation_policy_cpu.rego), where the else-branch
+    # relaxes the measurement requirements whenever the stricter branch
+    # does not pass.
     else := 4 if {
       input.tdx
 
@@ -232,7 +240,7 @@ data:
     # AR4SI standardizes only hardware values 2/32/96/97. Values 3 and 4
     # below are policy-local ordinals inside the Affirming tier (2-31)
     # that encode explicit TCB-override passes, so resource policies can
-    # discriminate with e.g. `hardware == 2` for strict full-TCB.
+    # discriminate with e.g. `hardware == 2` for strict UpToDate-TCB.
     hardware := 2 if {
       input.tdx
 
@@ -249,10 +257,12 @@ data:
       # Check collateral expiration status
       input.tdx.collateral_expiration_status == "0"
     }
-{{- if .Values.kbs.attestationPolicy.tdx.minimumTcbDate }}
+{{- if ((.Values.kbs.attestationPolicy).tdx).minimumTcbDate }}
     # TCB-date override (kbs.attestationPolicy.tdx.minimumTcbDate):
-    # an OutOfDate TCB whose tcb_date is not older than the configured
-    # minimum passes with hardware = 3.
+    # a TCB with any non-UpToDate tcb_status (OutOfDate,
+    # ConfigurationNeeded, ...) whose tcb_date is not older than the
+    # configured minimum passes with hardware = 3. Deliberately broad:
+    # the override tiers key on "not UpToDate", not on a specific status.
     else := 3 if {
       input.tdx
 
@@ -261,13 +271,18 @@ data:
       input.tdx.quote.body.mr_td in query_reference_value("mr_td")
       input.tdx.collateral_expiration_status == "0"
       input.tdx.tcb_status != "UpToDate"
-      time.parse_rfc3339_ns(input.tdx.tcb_date) >= time.parse_rfc3339_ns("{{ .Values.kbs.attestationPolicy.tdx.minimumTcbDate }}")
+      time.parse_rfc3339_ns(input.tdx.tcb_date) >= time.parse_rfc3339_ns("{{ ((.Values.kbs.attestationPolicy).tdx).minimumTcbDate }}")
     }
 {{- end }}
-{{- if .Values.kbs.attestationPolicy.tdx.allowedAdvisoryIds }}
+{{- if ((.Values.kbs.attestationPolicy).tdx).allowedAdvisoryIds }}
     # Advisory override (kbs.attestationPolicy.tdx.allowedAdvisoryIds):
-    # an OutOfDate TCB whose advisory_ids are all in the allowed set
-    # passes with hardware = 4.
+    # a TCB with any non-UpToDate tcb_status (OutOfDate,
+    # ConfigurationNeeded, ...) whose advisory_ids are all in the allowed
+    # set passes with hardware = 4.
+    #
+    # Fails closed: an OutOfDate TCB with NO advisories does not qualify
+    # for the advisory tier (use minimumTcbDate for that case); missing,
+    # empty, or malformed advisory evidence fails closed to 97.
     else := 4 if {
       input.tdx
 
@@ -276,8 +291,10 @@ data:
       input.tdx.quote.body.mr_td in query_reference_value("mr_td")
       input.tdx.collateral_expiration_status == "0"
       input.tdx.tcb_status != "UpToDate"
+      is_array(input.tdx.advisory_ids)
+      count(input.tdx.advisory_ids) > 0
       attester_advisory_ids := {id | id := input.tdx.advisory_ids[_]}
-      allowed_advisory_ids := { {{ range $i, $id := .Values.kbs.attestationPolicy.tdx.allowedAdvisoryIds }}{{ if $i }}, {{ end }}"{{ $id }}"{{ end }} }
+      allowed_advisory_ids := { {{ range $i, $id := ((.Values.kbs.attestationPolicy).tdx).allowedAdvisoryIds }}{{ if $i }}, {{ end }}"{{ $id }}"{{ end }} }
       object.subset(allowed_advisory_ids, attester_advisory_ids)
     }
 {{- end }}
