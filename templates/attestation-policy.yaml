@@ -296,7 +296,11 @@ data:
       "File(kernel)" in event.details.device_paths
 
       digest := event.digests[_]
-      digest.digest == query_reference_value("tdvfkernel")
+      # query_reference_value returns a set; upstream reference policy
+      # (openshift/trustee-operator ear_default_attestation_policy_cpu.rego)
+      # still uses `==` against the set, which can never match — deliberate
+      # deviation here, using membership (`in`) instead.
+      digest.digest in query_reference_value("tdvfkernel")
     }
 
     tdx_uefi_event_tdvfkernelparams_ok if {
@@ -305,7 +309,9 @@ data:
       event.details.string == "LOADED_IMAGE::LoadOptions"
 
       digest := event.digests[_]
-      digest.digest == query_reference_value("tdvfkernelparams")
+      # Same upstream deviation as tdx_uefi_event_tdvfkernel_ok above:
+      # `in` (set membership) instead of upstream's broken `==`.
+      digest.digest in query_reference_value("tdvfkernelparams")
     }
 
     ##### Azure vTPM SNP
