@@ -22,6 +22,16 @@ global:
     # Each guest VM fetches the policy once, at its first image pull:
     # a flavour change only affects newly created pods until the
     # workloads are rolled.
+    # NOTE (trustee-operator v1.2.1 serving semantics): the KBS copies
+    # each Secret key into its serving repository once, at POD START
+    # (secret-converter) — it does not re-read the Secret while the pod
+    # runs, and Secret changes alone do not roll it. Updating policy
+    # content therefore needs a KBS pod restart to take effect
+    # (a pod-level delete; `oc rollout restart` is reverted by the
+    # operator, which owns the Deployment template). The coco-pattern
+    # repo provides `make refresh-pinned-policy` to verify generation,
+    # Secret and served bytes and restart the pod when they diverge
+    # (validatedpatterns/coco-pattern#181).
     securityPolicyFlavour: "insecure" # insecure, pinned, signed or reject is expected.
     attestationStatus: secret/data/hub/attestationStatus
     secured: false # true or false. If true, the cluster will be secured. If false, the cluster will be insecure.
