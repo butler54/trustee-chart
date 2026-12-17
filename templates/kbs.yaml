@@ -20,10 +20,15 @@ spec:
            never creates the "credential" secret there -- keep this condition
            in sync with that template so KbsConfig never lists a secret that
            won't exist, which otherwise fails KBS deployment with
-           'Secret "credential" not found'. */}}
+           'Secret "credential" not found'. The kbs.pullSecretCredentialPolicy
+           switch must gate the "credential" entry below and the whole of
+           pull-secret-credential-policy.yaml with identical condition
+           terms. */}}
     {{- if and (eq .Values.global.coco.secured true) (ne .Values.global.clusterPlatform "Azure") }}
     {{- range .Values.kbs.extraSecrets }}
+    {{- if or (ne . "credential") (eq $.Values.kbs.pullSecretCredentialPolicy true) }}
     - "{{ . }}"
+    {{- end }}
     {{- end }}
     {{- end }}
     {{- if eq .Values.global.coco.securityPolicyFlavour "signed" }}
@@ -36,6 +41,14 @@ spec:
   kbsHttpsCertSecretName: kbs-https-certificate
   kbsResourcePolicyConfigMapName: resource-policy
   kbsAttestationPolicyConfigMapName: attestation-policy
+  {{- /* Local-mode GPU attestation policy (default_gpu.rego). The operator
+         requires this ConfigMap to exist when the field is set, so set it
+         only when attestation-policy-gpu.yaml renders (local mode). In
+         remote mode the NRAS-shaped default_gpu.rego stays a key of the
+         attestation-policy ConfigMap above. */}}
+  {{- if and .Values.kbs.gpu.enabled (eq .Values.kbs.gpu.verifierType "local") }}
+  kbsGpuAttestationPolicyConfigMapName: attestation-policy-gpu
+  {{- end }}
   kbsAttestationCertSecretName: attestation-cert
   kbsAttestationKeySecretName: attestation-cert
 

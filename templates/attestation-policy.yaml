@@ -436,7 +436,11 @@ data:
     configuration := 2 if {
       input.se
     }
-{{- if .Values.kbs.gpu.enabled }}
+{{- /* default_gpu.rego is emitted from exactly ONE template: this NRAS-shaped
+       block when the verifier is in remote mode, or the RVPS RIM block in
+       attestation-policy-gpu.yaml when kbs.gpu.verifierType == "local".
+       The two ConfigMaps must never both define the key. */}}
+{{- if and .Values.kbs.gpu.enabled (ne .Values.kbs.gpu.verifierType "local") }}
   default_gpu.rego: |
     package policy
 

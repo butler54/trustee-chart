@@ -66,9 +66,43 @@ kbs:
   # Set this to a reasonable value (e.g., 4-8) on systems with many cores.
   # workerCount: 4
 
+  # Pull-secret credential policy switch.
+  # When true (default, preserves current behavior), the chart creates the
+  # "credential" Secret in trustee-operator-system from the cluster's global
+  # pull secret (pull-secret-credential-policy.yaml) and lists it in
+  # KbsConfig kbsSecretResources, so CDH can fetch registry credentials
+  # from kbs:///default/credential/regcred.
+  # Set to false to opt out entirely (e.g. airgapped clusters that must not
+  # copy the global pull secret). CONSISTENCY REQUIREMENT: this switch must
+  # gate BOTH pull-secret-credential-policy.yaml AND the "credential" entry
+  # of kbs.extraSecrets in templates/kbs.yaml with identical condition
+  # terms. Listing "credential" in kbsSecretResources without creating the
+  # Secret breaks KBS deployment with 'Secret "credential" not found'.
+  pullSecretCredentialPolicy: true
+
   # NVIDIA GPU confidential computing configuration
   gpu:
     enabled: false
+    # NVIDIA GPU verifier mode, a deployment-level choice:
+    #   "remote" (default): NRAS online attestation (nvidia_verifier
+    #     type = "Remote"). The GPU policy checks NRAS claims including
+    #     device certificate OCSP status. Requires egress to the NRAS
+    #     service (https://nras.attestation.nvidia.com).
+    #   "local": local SPDM verification in the shipped trustee build
+    #     (nvidia_verifier type = "Local"). The verifier itself checks
+    #     evidence authenticity (report signature, certificate chain,
+    #     nonce) and reports {arch, uuid, measurements, config} claims;
+    #     the default_gpu.rego policy (attestation-policy-gpu.yaml) then
+    #     matches the reported measurements against RIM-derived reference
+    #     values registered in RVPS. No NRAS connection or device OCSP is
+    #     involved.
+    #     Scope: local mode is HOPPER-ONLY in the shipped trustee build
+    #     (the verifier rejects non-Hopper devices). Local mode requires
+    #     RIM reference values in Vault at secret/data/hub/gpuReferenceValues
+    #     (key "json": {"<RIM id>_indices": [...], "<RIM id>_m<N>": [...]}),
+    #     pulled in by gpu-reference-values-eso.yaml and merged into the
+    #     RVPS reference values by rvps-values-policies.yaml.
+    verifierType: "remote"
 
   # Intel TDX (Trust Domain Extensions) configuration
   tdx:

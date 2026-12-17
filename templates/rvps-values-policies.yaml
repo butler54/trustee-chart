@@ -120,6 +120,22 @@ spec:
           {{`{{- $referenceValues = set $referenceValues "tdvfkernelparams" (toJson $e | base64enc | replace "+" "-" | replace "/" "_") -}}`}}
           {{`{{- end -}}`}}
           {{`{{- end -}}`}}
+          {{- /* Local-mode GPU RIM reference values (gpu-reference-values Secret,
+                  populated by gpu-reference-values-eso.yaml from Vault). Mirrors
+                  the pcr-stash consumption: decode the "json" key and set one
+                  reference value per entry with the standard shape. Keys follow
+                  the RIM ids used by the local-mode default_gpu.rego policy:
+                  <RIM id>_indices and <RIM id>_m<N>. */}}
+          {{- if and .Values.kbs.gpu.enabled (eq .Values.kbs.gpu.verifierType "local") }}
+          {{`{{- $gpuStash := (lookup "v1" "Secret" "trustee-operator-system" "gpu-reference-values") -}}`}}
+          {{`{{- if $gpuStash -}}`}}
+          {{`{{- $gpuData := $gpuStash.data.json | base64dec | fromJson -}}`}}
+          {{`{{- range $key, $value := $gpuData -}}`}}
+          {{`{{- $e := dict "version" "0.1.0" "name" $key "expiration" "2027-12-12T00:00:00Z" "value" $value -}}`}}
+          {{`{{- $referenceValues = set $referenceValues $key (toJson $e | base64enc | replace "+" "-" | replace "/" "_") -}}`}}
+          {{`{{- end -}}`}}
+          {{`{{- end -}}`}}
+          {{- end }}
           {{- if .Values.kbs.azure }}
           {{- with .Values.kbs.azure }}
           {{`{{- $e := dict "version" "0.1.0" "name" "measurement" "expiration" "2099-12-31T00:00:00Z" "value" (list `}} "{{ .snpLaunchMeasurement }}" {{`) -}}`}}
