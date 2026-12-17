@@ -1,6 +1,6 @@
 # trustee
 
-![Version: 0.12.0](https://img.shields.io/badge/Version-0.12.0-informational?style=flat-square)
+![Version: 0.13.0](https://img.shields.io/badge/Version-0.13.0-informational?style=flat-square)
 
 A Helm chart to provide an opinionated deployment of Trustee in a validated pattern
 
@@ -21,6 +21,30 @@ In order to use this chart, you will need to:
 3. Have a list of secret resources to be added to the KBS as a list of name, key pairs where key is the path to the secret in the secret store. These will be used to authenticate the KBS management API.
 
 ### Notable changes
+
+- **Switchable local/remote NVIDIA GPU verification.** `kbs.gpu.enabled`
+  now supports two verifier modes selected with `kbs.gpu.verifierType`:
+  - `"remote"` (default, unchanged behavior): NRAS online attestation
+    (`nvidia_verifier type = "Remote"`); the GPU policy checks NRAS claims
+    including device certificate OCSP status, and requires egress to the
+    NRAS service.
+  - `"local"`: local SPDM verification in the shipped trustee build
+    (`nvidia_verifier type = "Local"`). The verifier itself checks evidence
+    authenticity (SPDM report signature, certificate chain, nonce) and
+    reports `{arch, uuid, measurements, config}` claims; the dedicated
+    `default_gpu.rego` policy (`attestation-policy-gpu` ConfigMap, wired via
+    `kbsGpuAttestationPolicyConfigMapName`) matches the reported
+    measurements against RIM reference values registered in RVPS — no NRAS
+    connection or device OCSP involved. Reference values are pulled from
+    Vault (`secret/data/hub/gpuReferenceValues`, key `json`:
+    `{"<RIM id>_indices": [...], "<RIM id>_m<N>": [...]}`) by
+    `gpu-reference-values-eso.yaml` and merged into the RVPS reference
+    values by `rvps-values-policies.yaml`.
+  - Scope: local mode is **Hopper-only** in the shipped trustee build —
+    the verifier rejects non-Hopper devices.
+  - Exactly one `default_gpu.rego` is emitted in either mode: the
+    NRAS-shaped block in `attestation-policy.yaml` is gated to remote mode,
+    the local-mode block to `kbs.gpu.verifierType == "local"`.
 
 ## Values
 
@@ -46,6 +70,8 @@ In order to use this chart, you will need to:
 | kbs.cosignKeys | string | `"secret/data/hub/coSignKeys"` |  |
 | kbs.extraSecrets[0] | string | `"credential"` |  |
 | kbs.gpu.enabled | bool | `false` |  |
+| kbs.gpu.verifierType | string | `"remote"` |  |
+| kbs.pullSecretCredentialPolicy | bool | `true` |  |
 | kbs.registryCa.enabled | bool | `false` |  |
 | kbs.resourcePolicy.enforceHardware | bool | `true` |  |
 | kbs.secretResources[0].key | string | `"secret/data/hub/kbsres1"` |  |

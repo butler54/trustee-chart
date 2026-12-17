@@ -1,0 +1,30 @@
+{{- /* Vault -> ESO stash of local-mode GPU RIM reference values.
+       Rendered only in local GPU verifier mode; consumed by
+       rvps-values-policies.yaml, which merges every key of the
+       "json" blob into the RVPS reference values.
+       Expected Vault content at secret/data/hub/gpuReferenceValues,
+       key "json": {"<RIM id>_indices": [...], "<RIM id>_m<N>": [...]}
+       e.g. NV_GPU_DRIVER_GH100_550.90.07_indices / _m0 / _m1 ...
+       and    NV_GPU_VBIOS_1010_0200_882_96009F0001_indices / _m0 ... */}}
+{{- if and .Values.kbs.gpu.enabled (eq .Values.kbs.gpu.verifierType "local") }}
+---
+apiVersion: "external-secrets.io/v1"
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: gpu-reference-values-eso
+  namespace: trustee-operator-system
+spec:
+  refreshInterval: 15s
+  secretStoreRef:
+    name: {{ .Values.secretStore.name }}
+    kind: {{ .Values.secretStore.kind }}
+  target:
+    name: gpu-reference-values
+    template:
+      type: generic
+  dataFrom:
+  - extract:
+      key: 'secret/data/hub/gpuReferenceValues'
+{{- end }}

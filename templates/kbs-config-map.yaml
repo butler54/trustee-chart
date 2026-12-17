@@ -44,7 +44,7 @@ data:
     {{- if .Values.kbs.gpu.enabled }}
 
     [attestation_service.verifier_config.nvidia_verifier]
-    type = "Remote"
+    type = "{{ .Values.kbs.gpu.verifierType }}"
     {{- end }}
     {{- if .Values.kbs.tdx.enabled }}
 
