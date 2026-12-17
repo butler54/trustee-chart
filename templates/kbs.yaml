@@ -68,9 +68,9 @@ spec:
   # service type (optional, it defaults to ClusterIP)
   kbsServiceType: ClusterIP
 
-  # Local certificate cache for offline attestation verifiers.
-  # TDX offline collateral only mounts for file:// collateralService (see
-  # tdx-collateral-eso.yaml); SNP/VCEK entries are scheme-independent.
+  # Local certificate cache for offline attestation verifiers
+  {{- /* TDX offline collateral only mounts for file:// collateralService (see
+         tdx-collateral-eso.yaml); SNP/VCEK entries are scheme-independent. */}}
   {{- $tdxOffline := and .Values.kbs.tdx.enabled (hasPrefix "file://" .Values.kbs.tdx.collateralService) }}
   {{- if or $tdxOffline (and .Values.kbs.snp.enabled .Values.kbs.snp.vcekSecrets) }}
   kbsLocalCertCacheSpec:
