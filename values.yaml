@@ -81,6 +81,11 @@ kbs:
     # For connected mode, override with:
     #   https://api.trustedservices.intel.com/sgx/certification/v4/
     # For Azure: https://global.acccache.azure.net/sgx/certification/v4/
+    # DERIVED GATING (no separate toggle): the URL scheme selects the mode.
+    #   file:// -> the tdx-collateral ExternalSecret and its
+    #   kbsLocalCertCacheSpec mount are rendered (offline mode).
+    #   https -> neither is rendered; the verifier fetches collateral
+    #   online and no local collateral is mounted.
     collateralService: "file:///opt/confidential-containers/attestation-service/tdx/platform_collaterals.json"
     # Mount path for kbsLocalCertCacheSpec — where the tdx-collateral Secret
     # is mounted into the KBS pod. Must match the directory portion of the

@@ -1,6 +1,6 @@
 # trustee
 
-![Version: 0.12.0](https://img.shields.io/badge/Version-0.12.0-informational?style=flat-square)
+![Version: 0.12.1](https://img.shields.io/badge/Version-0.12.1-informational?style=flat-square)
 
 A Helm chart to provide an opinionated deployment of Trustee in a validated pattern
 
@@ -21,6 +21,18 @@ In order to use this chart, you will need to:
 3. Have a list of secret resources to be added to the KBS as a list of name, key pairs where key is the path to the secret in the secret store. These will be used to authenticate the KBS management API.
 
 ### Notable changes
+
+- **Connected mode no longer mounts TDX collateral.** The offline collateral
+  ExternalSecret (`tdx-collateral-eso`) and the `kbsLocalCertCacheSpec` TDX
+  mount are now derived from the `kbs.tdx.collateralService` URL scheme:
+  rendered only for `file://` (offline) URLs. Connected deployments
+  (`https://...`) render neither — the verifier fetches collateral online.
+  Previously a connected deployment rendered a Vault-backed ExternalSecret
+  whose key does not exist in connected setups, leaving it permanently
+  Degraded and blocking the whole trustee app (sync-wave 1). The consumer-side
+  `check-collateral-expiry` helper (coco-pattern) is an offline-mode tool: it
+  inspects the locally mounted collateral, which connected deployments no
+  longer have.
 
 ## Values
 

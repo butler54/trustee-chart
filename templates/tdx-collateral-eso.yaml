@@ -1,4 +1,7 @@
-{{- if .Values.kbs.tdx.enabled }}
+{{- /* Offline collateral only (file:// scheme): the trustee dcap verifier
+       never reads local collateral for https URLs, and the Vault key only
+       exists in offline deployments. */}}
+{{- if and .Values.kbs.tdx.enabled (hasPrefix "file://" .Values.kbs.tdx.collateralService) }}
 ---
 apiVersion: "external-secrets.io/v1"
 kind: ExternalSecret

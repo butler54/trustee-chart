@@ -24,6 +24,18 @@ In order to use this chart, you will need to:
 
 ### Notable changes
 
+- **Connected mode no longer mounts TDX collateral.** The offline collateral
+  ExternalSecret (`tdx-collateral-eso`) and the `kbsLocalCertCacheSpec` TDX
+  mount are now derived from the `kbs.tdx.collateralService` URL scheme:
+  rendered only for `file://` (offline) URLs. Connected deployments
+  (`https://...`) render neither — the verifier fetches collateral online.
+  Previously a connected deployment rendered a Vault-backed ExternalSecret
+  whose key does not exist in connected setups, leaving it permanently
+  Degraded and blocking the whole trustee app (sync-wave 1). The consumer-side
+  `check-collateral-expiry` helper (coco-pattern) is an offline-mode tool: it
+  inspects the locally mounted collateral, which connected deployments no
+  longer have.
+
 {{ template "chart.homepageLine" . }}
 
 {{ template "chart.maintainersSection" . }}
